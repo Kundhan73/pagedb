@@ -48,6 +48,9 @@ throughput grows with the number of threads although the disk gets no faster.
 | 16 | 2,630 | 8.1 |
 | 64 | 10,010 | 32.1 |
 
+Commit rates follow the SSD's sync time, which varies: over four runs, 164 to 341 commits/s with one thread and 7,675 to
+10,010 with 64. Commits per fsync did not change.
+
 **Eviction policy.** Disk reads per random lookup, with a pool of 10% of the data. CLOCK does 2 to 4% more reads than
 exact LRU, in exchange for only setting a bit on each access instead of relinking a list.
 
