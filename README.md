@@ -118,7 +118,8 @@ ctest --test-dir build --output-on-failure
 - **Splits happen on the way down.** Any node too full to take another separator is split before moving on, so a
   split never has to climb back up the tree.
 - **Locks and latches are separate.** Locks protect transactions, last until commit, and can deadlock. Latches protect
-  bytes, last for one operation, and are taken in a fixed order. No thread waits for a lock while holding a latch.
+  bytes, last for one operation, and cannot deadlock: tree latch first, then a single leaf. No thread waits for a
+  lock while holding a latch.
 - **Scans lock the whole tree** in shared mode, and writers announce themselves with an intention lock. This rules out
   phantoms simply, at the price below.
 - **A failed fsync is final.** The kernel may forget the unwritten pages, so a retry can "succeed" and lose data. The

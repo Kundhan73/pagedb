@@ -199,10 +199,12 @@ bool BTree::next_batch(std::string_view lo, bool after, size_t max, Entries* out
     }
     PageId next = p.h().next;
     if (next == kNoPage) return false;
-    PageRef n = pool_->fetch(next);
-    std::shared_lock nl(n.latch());
-    l = std::move(nl);  // unlocks the old leaf before its pin goes away
-    leaf = std::move(n);
+    // Let go of this leaf before latching the next, so that no thread ever
+    // holds two leaf latches. The sibling cannot be merged away in between:
+    // that would need the tree latch exclusively.
+    l.unlock();
+    leaf = pool_->fetch(next);
+    l = std::shared_lock(leaf.latch());
     i = 0;
   }
 }
