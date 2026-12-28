@@ -1,0 +1,41 @@
+cmake_minimum_required(VERSION 3.16)
+project(pagedb CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE RelWithDebInfo)
+endif()
+set(SANITIZE "" CACHE STRING "e.g. address,undefined or thread")
+add_compile_options(-Wall -Wextra -Wshadow -Werror)
+if(SANITIZE)
+  add_compile_options(-fsanitize=${SANITIZE} -fno-sanitize-recover=all)
+  add_link_options(-fsanitize=${SANITIZE})
+endif()
+find_package(Threads REQUIRED)
+
+add_library(pagedb src/file.cc src/wal.cc src/buffer_pool.cc src/btree.cc
+            src/lock_manager.cc src/db.cc)
+target_include_directories(pagedb PUBLIC include PRIVATE src)
+target_link_libraries(pagedb PUBLIC Threads::Threads)
+
+add_executable(pagedb_shell src/shell.cc)
+set_target_properties(pagedb_shell PROPERTIES OUTPUT_NAME pagedb)
+target_link_libraries(pagedb_shell pagedb)
+
+add_executable(pagedb_test tests/tests.cc)
+target_include_directories(pagedb_test PRIVATE src)
+target_link_libraries(pagedb_test pagedb)
+
+add_executable(pagedb_bench bench/bench.cc)
+target_link_libraries(pagedb_bench pagedb)
+find_package(SQLite3 QUIET)  # only for the comparison in the benchmark
+if(SQLite3_FOUND)
+  target_link_libraries(pagedb_bench SQLite::SQLite3)
+  target_compile_definitions(pagedb_bench PRIVATE HAVE_SQLITE)
+endif()
+
+enable_testing()
+foreach(t basic model isolation deadlock threads power_loss kill9 corruption)
+  add_test(NAME ${t} COMMAND pagedb_test ${t})
+endforeach()

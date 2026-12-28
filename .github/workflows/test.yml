@@ -1,0 +1,26 @@
+name: test
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: release, args: "" }
+          - { name: asan, args: "-DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS=-O1 -DSANITIZE=address,undefined" }
+          - { name: tsan, args: "-DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS=-O1 -DSANITIZE=thread" }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo sysctl vm.mmap_rnd_bits=28  # ThreadSanitizer needs this on new kernels
+      - run: cmake -S . -B build ${{ matrix.args }}
+      - run: cmake --build build -j4
+      - run: ctest --test-dir build -j2 --timeout 400 --output-on-failure
+  mutants:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: tests/mutants.sh
